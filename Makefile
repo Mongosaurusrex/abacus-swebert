@@ -7,5 +7,8 @@ smoke_test:
 eval_baseline:
 	uv run eval_baseline.py
 
+train:
+	uv run train.py
+
 hf_login:
 	hf auth login
