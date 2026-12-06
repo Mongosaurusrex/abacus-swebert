@@ -1,0 +1,160 @@
+SweParaphrase development evaluation
+========================================
+
+Opposite
+--------
+1. Label: 0.0
+   Sentence 1: Mannen rider på en häst.
+   Sentence 2: En kvinna använder en hacka.
+   Student similarity: 0.8976 | KBLab similarity: -0.0451
+
+2. Label: 0.0
+   Sentence 1: En ung man spelar piano.
+   Sentence 2: En kvinna skalar en räka.
+   Student similarity: 0.9378 | KBLab similarity: 0.0057
+
+3. Label: 0.0
+   Sentence 1: En man bäddar en säng.
+   Sentence 2: En kvinna spelar gitarr.
+   Student similarity: 0.8996 | KBLab similarity: -0.0369
+
+4. Label: 0.0
+   Sentence 1: En man pratar med andra kvinnor på stranden.
+   Sentence 2: En man går nerför gatan.
+   Student similarity: 0.7949 | KBLab similarity: 0.1127
+
+5. Label: 0.0
+   Sentence 1: En man som spelar gitarr.
+   Sentence 2: En kvinna målar sina läppar.
+   Student similarity: 0.9310 | KBLab similarity: 0.1064
+
+6. Label: 0.0
+   Sentence 1: En man spelar flöjt.
+   Sentence 2: En hund skäller mot en fluga.
+   Student similarity: 0.9208 | KBLab similarity: 0.1422
+
+7. Label: 0.0
+   Sentence 1: En kvinna rider på en häst.
+   Sentence 2: En man skjuter av vapen.
+   Student similarity: 0.8724 | KBLab similarity: 0.0081
+
+8. Label: 0.0
+   Sentence 1: En kvinna lägger sitt barn i en papperskorg.
+   Sentence 2: Kvinnan sticker hål på potatisen.
+   Student similarity: 0.8601 | KBLab similarity: 0.2969
+
+9. Label: 0.0
+   Sentence 1: En katt kastar sig på en studsmatta.
+   Sentence 2: En man skär en tomat.
+   Student similarity: 0.8037 | KBLab similarity: 0.0219
+
+10. Label: 0.0
+   Sentence 1: En kvinna rider på en häst.
+   Sentence 2: En man välter bord i ilska.
+   Student similarity: 0.8999 | KBLab similarity: -0.0420
+
+
+Paraphrase
+----------
+1. Label: 5.0
+   Sentence 1: En man med hjälm dansar.
+   Sentence 2: En man som bär en hjälm dansar.
+   Student similarity: 0.9587 | KBLab similarity: 0.9977
+
+2. Label: 5.0
+   Sentence 1: En man matar en orm med en mus.
+   Sentence 2: Mannen matar ormen med en mus.
+   Student similarity: 0.7144 | KBLab similarity: 0.9206
+
+3. Label: 5.0
+   Sentence 1: En man suddar en tavla.
+   Sentence 2: Mannen suddar tavlan.
+   Student similarity: 0.8189 | KBLab similarity: 0.9104
+
+4. Label: 5.0
+   Sentence 1: En kvinna skalar en potatis.
+   Sentence 2: En kvinna håller på att skala en potatis.
+   Student similarity: 0.9555 | KBLab similarity: 0.9902
+
+5. Label: 5.0
+   Sentence 1: Puman jagar björnen.
+   Sentence 2: En puma jagar en björn.
+   Student similarity: 0.7301 | KBLab similarity: 0.8821
+
+6. Label: 5.0
+   Sentence 1: Mannen högg ner ett träd med en yxa.
+   Sentence 2: En man hugger ner ett träd med en yxa.
+   Student similarity: 0.9166 | KBLab similarity: 0.9564
+
+7. Label: 5.0
+   Sentence 1: En man klättrar i ett rep.
+   Sentence 2: En man klättrar i ett rep.
+   Student similarity: 1.0000 | KBLab similarity: 1.0000
+
+8. Label: 5.0
+   Sentence 1: Ett band uppträder på en scen.
+   Sentence 2: Ett band spelar på scenen.
+   Student similarity: 0.9003 | KBLab similarity: 0.9813
+
+9. Label: 5.0
+   Sentence 1: En man spelar guitarr.
+   Sentence 2: En man spelar gitarr.
+   Student similarity: 0.8965 | KBLab similarity: 0.9871
+
+10. Label: 5.0
+   Sentence 1: En man spelar fiol.
+   Sentence 2: En man spelar fiol.
+   Student similarity: 1.0000 | KBLab similarity: 1.0000
+
+
+Random
+------
+1. Label: 4.75
+   Sentence 1: Ett litet barn rider på en häst.
+   Sentence 2: Ett barn rider på en häst.
+   Student similarity: 0.9247 | KBLab similarity: 0.9747
+
+2. Label: 2.4
+   Sentence 1: En kvinna spelar gitarr.
+   Sentence 2: En man spelar gitarr.
+   Student similarity: 0.9874 | KBLab similarity: 0.6754
+
+3. Label: 2.75
+   Sentence 1: En kvinna spelar flöjt.
+   Sentence 2: En man spelar flöjt.
+   Student similarity: 0.9897 | KBLab similarity: 0.7867
+
+4. Label: 2.615
+   Sentence 1: En kvinna skär en lök.
+   Sentence 2: En man skär lök.
+   Student similarity: 0.8973 | KBLab similarity: 0.7835
+
+5. Label: 2.333
+   Sentence 1: En kvinna bär på en pojke.
+   Sentence 2: En kvinna bär sitt barn.
+   Student similarity: 0.9406 | KBLab similarity: 0.7229
+
+6. Label: 3.75
+   Sentence 1: Tre män spelar gitarr.
+   Sentence 2: Tre män står på scenen och spelar gitarr.
+   Student similarity: 0.7547 | KBLab similarity: 0.8075
+
+7. Label: 3.2
+   Sentence 1: Folk spelar cricket.
+   Sentence 2: Män spelar cricket.
+   Student similarity: 0.8162 | KBLab similarity: 0.8634
+
+8. Label: 1.583
+   Sentence 1: En man spelar gitarr.
+   Sentence 2: En man spelar flöjt.
+   Student similarity: 0.9979 | KBLab similarity: 0.4714
+
+9. Label: 4.909
+   Sentence 1: Mannen spelar gitarr.
+   Sentence 2: En man spelar gitarr.
+   Student similarity: 0.8501 | KBLab similarity: 0.9885
+
+10. Label: 0.8
+   Sentence 1: En man hittar något.
+   Sentence 2: En kvinna skär något.
+   Student similarity: 0.9743 | KBLab similarity: 0.1243
