@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from sentence_transformers import SentenceTransformer, models
 import torch
 
-from eval_baseline import evaluate
+from eval.eval_suite import evaluate_suite
 
 device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
 
@@ -102,4 +102,4 @@ plt.close(figure)
 print(f"Saved model to {model_path}")
 print(f"Saved loss plot to {plot_path}")
 
-evaluate(raw_student, klab_sbert)
+evaluate_suite(raw_student, model_name=str(model_path), label=version)

@@ -1,0 +1,17 @@
+{
+    "timestamp": "2026-12-08T11:44:43.183379+00:00", 
+    "label": "0.2.0", 
+    "model": "abacus-swebert-0.2.0", 
+    "split": "dev", 
+    "sweparaphrase_dev_pearson": 0.1651, 
+    "sweparaphrase_dev_spearman": 0.21287, 
+    "sweparaphrase_dev_n_pairs": 1499, 
+    "geom_unrelated_cos_mean": 0.63673, 
+    "geom_unrelated_cos_std": 0.16226, 
+    "geom_contrastive_cos_mean": 0.94377, 
+    "swefaq_dev_top1_acc": 0.11818, 
+    "swefaq_dev_top5_acc": 0.41818, 
+    "swefaq_dev_mrr_at_10": 0.26714, 
+    "swefaq_dev_n_queries": 110, 
+    "swefaq_dev_n_candidates": 110
+}
