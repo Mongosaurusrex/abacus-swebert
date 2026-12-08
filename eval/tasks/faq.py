@@ -28,7 +28,9 @@ def _pick_column(columns: Sequence[str], candidates: Sequence[str], role: str) -
     for col in candidates:
         if col in columns:
             return col
-    raise KeyError(f"Could not find {role} column in {list(columns)} (tried {list(candidates)})")
+    raise KeyError(
+        f"Could not find {role} column in {list(columns)} (tried {list(candidates)})"
+    )
 
 
 def evaluate_swefaq(
@@ -43,16 +45,25 @@ def evaluate_swefaq(
 
     if {"question", "candidate_answers", "label"}.issubset(cols):
         questions = [str(question).strip() for question in ds["question"]]
-        candidates = [[str(answer).strip() for answer in answers] for answers in ds["candidate_answers"]]
+        candidates = [
+            [str(answer).strip() for answer in answers]
+            for answers in ds["candidate_answers"]
+        ]
         labels = ds["label"]
         if not questions or any(
-            not question or not answers or any(not answer for answer in answers)
+            not question
+            or not answers
+            or any(not answer for answer in answers)
             or not 0 <= label < len(answers)
             for question, answers, label in zip(questions, candidates, labels)
         ):
             raise ValueError(f"Invalid or empty SweFAQ examples in split '{split}'")
 
-        unique_texts = list(dict.fromkeys(questions + [answer for answers in candidates for answer in answers]))
+        unique_texts = list(
+            dict.fromkeys(
+                questions + [answer for answers in candidates for answer in answers]
+            )
+        )
         embeddings = model.encode(
             unique_texts,
             batch_size=batch_size,
@@ -63,17 +74,28 @@ def evaluate_swefaq(
         embedding_by_text = dict(zip(unique_texts, embeddings))
         ranks = []
         for question, answers, label in zip(questions, candidates, labels):
-            scores = np.vstack([embedding_by_text[answer] for answer in answers]) @ embedding_by_text[question]
+            scores = (
+                np.vstack([embedding_by_text[answer] for answer in answers])
+                @ embedding_by_text[question]
+            )
             ranking = np.argsort(-scores)
             ranks.append(int(np.flatnonzero(ranking == label)[0]) + 1)
 
         prefix = f"swefaq_{split}"
         return {
-            f"{prefix}_top1_acc": round(sum(rank == 1 for rank in ranks) / len(ranks), 5),
-            f"{prefix}_top5_acc": round(sum(rank <= 5 for rank in ranks) / len(ranks), 5),
-            f"{prefix}_mrr_at_10": round(sum(1 / rank for rank in ranks if rank <= 10) / len(ranks), 5),
+            f"{prefix}_top1_acc": round(
+                sum(rank == 1 for rank in ranks) / len(ranks), 5
+            ),
+            f"{prefix}_top5_acc": round(
+                sum(rank <= 5 for rank in ranks) / len(ranks), 5
+            ),
+            f"{prefix}_mrr_at_10": round(
+                sum(1 / rank for rank in ranks if rank <= 10) / len(ranks), 5
+            ),
             f"{prefix}_n_queries": len(ranks),
-            f"{prefix}_n_candidates": len({answer for answers in candidates for answer in answers}),
+            f"{prefix}_n_candidates": len(
+                {answer for answers in candidates for answer in answers}
+            ),
         }
 
     col_q = _pick_column(cols, ("question", "query", "prompt", "sent1"), "question")
@@ -90,10 +112,14 @@ def evaluate_swefaq(
     unique_answers = list(dict.fromkeys(answers))
     if len(unique_answers) > max_candidates:
         rng = np.random.default_rng(seed)
-        chosen_indices = set(rng.choice(len(unique_answers), size=max_candidates, replace=False).tolist())
+        chosen_indices = set(
+            rng.choice(len(unique_answers), size=max_candidates, replace=False).tolist()
+        )
         # Always include each question's own answer in the pool
         gold_needed = {a for a in answers}
-        pool: list[str] = [ans for idx, ans in enumerate(unique_answers) if idx in chosen_indices]
+        pool: list[str] = [
+            ans for idx, ans in enumerate(unique_answers) if idx in chosen_indices
+        ]
         pool_set = set(pool)
         for ans in gold_needed:
             if ans not in pool_set:

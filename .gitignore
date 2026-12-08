@@ -1,5 +1,8 @@
+# Project-specific files
+artifacts/abacus-swebert*
+data/
+
 # Byte-compiled / optimized / DLL files
-/artifacts/abacus-swebert*
 __pycache__/
 *.py[codz]
 *$py.class

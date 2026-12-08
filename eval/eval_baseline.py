@@ -5,16 +5,31 @@ from eval.eval_suite import evaluate_suite
 
 
 def main():
-    device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
+    device = (
+        torch.device("mps")
+        if torch.backends.mps.is_available()
+        else torch.device("cpu")
+    )
 
-    word_emb = models.Transformer('KB/bert-base-swedish-cased', max_seq_length=128)
-    pooling = models.Pooling(word_emb.get_word_embedding_dimension(), pooling_mode="mean")
+    word_emb = models.Transformer("KB/bert-base-swedish-cased", max_seq_length=128)
+    pooling = models.Pooling(
+        word_emb.get_word_embedding_dimension(), pooling_mode="mean"
+    )
     raw_student = SentenceTransformer(modules=[word_emb, pooling], device=device)
 
-    klab_sbert = SentenceTransformer('KBLab/sentence-bert-swedish-cased', device=device)
+    klab_sbert = SentenceTransformer("KBLab/sentence-bert-swedish-cased", device=device)
 
-    evaluate_suite(raw_student, model_name="KB/bert-base-swedish-cased with mean pooling", label="baseline-student")
-    evaluate_suite(klab_sbert, model_name="KBLab/sentence-bert-swedish-cased", label="baseline-klab")
+    evaluate_suite(
+        raw_student,
+        model_name="KB/bert-base-swedish-cased with mean pooling",
+        label="baseline-student",
+    )
+    evaluate_suite(
+        klab_sbert,
+        model_name="KBLab/sentence-bert-swedish-cased",
+        label="baseline-klab",
+    )
+
 
 if __name__ == "__main__":
     main()

@@ -1,5 +1,30 @@
+.PHONY: setup format format-check lint smoke_test eval_baseline eval_latest train hf_login fetch_data fetch_opus100 fetch_europarl fetch_tedtalks fetch_superlim_eval
+
 setup:
 	uv sync
+
+format:
+	uv run ruff check --select I --fix .
+	uv run ruff format .
+
+format-check:
+	uv run ruff check --select I .
+	uv run ruff format --check .
+
+lint:
+	uv run ruff check .
+
+fetch_data:
+	uv run -m data_loaders.fetch_all $(ARGS)
+
+fetch_opus100:
+	uv run -m data_loaders.fetch_all opus100 $(ARGS)
+
+fetch_europarl:
+	uv run -m data_loaders.fetch_all europarl $(ARGS)
+
+fetch_superlim_eval:
+	uv run -m data_loaders.fetch_all superlim_eval $(ARGS)
 
 smoke_test:
 	uv run smoke_test.py

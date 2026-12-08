@@ -1,6 +1,15 @@
 # abacus-swebert
 A sentence embedder for swedish language
 
+Run `make format` to sort imports and format Python files with Ruff. Use
+`make format-check` to check both without changing files, or `make lint` to run
+Ruff's lint checks.
+
+Run `make fetch_data` to download all datasets, or use `make fetch_opus100`,
+`make fetch_europarl`, `make fetch_tedtalks`, or `make fetch_superlim_eval` for
+individual datasets. Pass loader options with `ARGS`, for example
+`make fetch_europarl ARGS="--europarl-max 1000 --force"`.
+
 After training, the model and batch loss plot are saved in `artifacts/` with the
 version from `pyproject.toml` in their names. Re-running the same version
 overwrites the corresponding artifacts.

@@ -29,7 +29,9 @@ def _pick_column(columns: Sequence[str], candidates: Sequence[str], role: str) -
     for col in candidates:
         if col in columns:
             return col
-    raise KeyError(f"Could not find {role} column in {list(columns)} (tried {list(candidates)})")
+    raise KeyError(
+        f"Could not find {role} column in {list(columns)} (tried {list(candidates)})"
+    )
 
 
 def evaluate_sweparaphrase(
@@ -40,9 +42,15 @@ def evaluate_sweparaphrase(
     ds = _load_sweparaphrase_split(split)
     cols = ds.column_names
 
-    col_a = _pick_column(cols, ("sentence_1", "sentence1", "sent1", "text_a", "premise"), "sentence A")
-    col_b = _pick_column(cols, ("sentence_2", "sentence2", "sent2", "text_b", "hypothesis"), "sentence B")
-    col_score = _pick_column(cols, ("score", "label", "similarity", "gold"), "similarity score")
+    col_a = _pick_column(
+        cols, ("sentence_1", "sentence1", "sent1", "text_a", "premise"), "sentence A"
+    )
+    col_b = _pick_column(
+        cols, ("sentence_2", "sentence2", "sent2", "text_b", "hypothesis"), "sentence B"
+    )
+    col_score = _pick_column(
+        cols, ("score", "label", "similarity", "gold"), "similarity score"
+    )
 
     sents_a: list[str] = [str(x) for x in ds[col_a]]
     sents_b: list[str] = [str(x) for x in ds[col_b]]
