@@ -19,7 +19,10 @@ SAMPLE_SWEDISH_SENTENCES: list[str] = [
 CONTRASTIVE_PAIRS: list[tuple[str, str]] = [
     ("Han vill köpa bilen idag.", "Han vill inte köpa bilen idag."),
     ("Mötet börjar klockan nio på morgonen.", "Mötet börjar klockan nio på kvällen."),
-    ("Alla elever klarade provet utan problem.", "Inga elever klarade provet utan problem."),
+    (
+        "Alla elever klarade provet utan problem.",
+        "Inga elever klarade provet utan problem.",
+    ),
     ("Katten sitter på bordet i köket.", "Katten sitter under bordet i köket."),
 ]
 

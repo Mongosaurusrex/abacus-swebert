@@ -1,25 +1,33 @@
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
-from datasets import load_dataset
 import matplotlib.pyplot as plt
-from sentence_transformers import SentenceTransformer, models
 import torch
+from datasets import load_dataset
+from sentence_transformers import SentenceTransformer, models
 
 from eval.eval_suite import evaluate_suite
 
-device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
+device = (
+    torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
+)
 
-word_emb = models.Transformer("KB/bert-base-swedish-cased", max_seq_length=128)
+word_emb = models.Transformer("KB/bert-base-swedish-cased", max_seq_length=384)
 pooling = models.Pooling(word_emb.get_word_embedding_dimension(), pooling_mode="mean")
 raw_student = SentenceTransformer(modules=[word_emb, pooling], device=device)
 
-klab_sbert = SentenceTransformer("KBLab/sentence-bert-swedish-cased", device=device)
-klab_sbert.eval()
+teacher_model = SentenceTransformer(
+    "sentence-transformers/all-mpnet-base-v2", device=device
+)
+
+teacher_model.eval()
 
 dataset = load_dataset("sprakbanken-se/superlim-2", "sweparaphrase", split="train")
 sentences = list(
-    dict.fromkeys([item["sentence_1"] for item in dataset] + [item["sentence_2"] for item in dataset])
+    dict.fromkeys(
+        [item["sentence_1"] for item in dataset]
+        + [item["sentence_2"] for item in dataset]
+    )
 )
 print(f"Number of unique sentences: {len(sentences)}")
 
@@ -31,13 +39,15 @@ for step, start in enumerate(range(0, len(sentences), batch_size), start=1):
     batch_sentences = sentences[start : start + batch_size]
     batch_features = {
         k: v.to(device) if isinstance(v, torch.Tensor) else v
-        for k, v in klab_sbert.preprocess(batch_sentences).items()
+        for k, v in teacher_model.preprocess(batch_sentences).items()
     }
     with torch.no_grad():
-        teacher_out = klab_sbert.forward(batch_features)
+        teacher_out = teacher_model.forward(batch_features)
     teacher_batches.append(teacher_out["sentence_embedding"])
     if step % 50 == 0 or step == total_batches_per_epoch:
-        print(f"Processed batch for teacher embeddings {step} / {total_batches_per_epoch}")
+        print(
+            f"Processed batch for teacher embeddings {step} / {total_batches_per_epoch}"
+        )
 
 teacher_embeddings = torch.cat(teacher_batches, dim=0)
 
@@ -47,7 +57,9 @@ criterion = torch.nn.MSELoss()
 optimizer = torch.optim.AdamW(raw_student.parameters(), lr=3e-5)
 losses = []
 print("=" * 50)
-print(f"Starting training for {num_epochs} epochs with {total_batches_per_epoch} batches per epoch.")
+print(
+    f"Starting training for {num_epochs} epochs with {total_batches_per_epoch} batches per epoch."
+)
 
 for epoch in range(num_epochs):
     perm = torch.randperm(len(sentences))
@@ -92,7 +104,9 @@ plot_path = artifact_dir / f"training-loss-{version}.png"
 figure, axes = plt.subplots()
 axes.plot(range(1, len(losses) + 1), losses)
 for epoch_idx in range(1, num_epochs):
-    axes.axvline(epoch_idx * total_batches_per_epoch, color="gray", linestyle="--", linewidth=0.8)
+    axes.axvline(
+        epoch_idx * total_batches_per_epoch, color="gray", linestyle="--", linewidth=0.8
+    )
 axes.set_xlabel("Training step")
 axes.set_ylabel("MSE loss")
 axes.set_title(f"Training loss ({num_epochs} epochs)")
