@@ -1,0 +1,17 @@
+{
+    "timestamp": "2026-12-08T11:55:06.999586+00:00", 
+    "label": "kblab-v2", 
+    "model": "KBLab/sentence-bert-swedish-cased", 
+    "split": "dev", 
+    "sweparaphrase_dev_pearson": 0.86389, 
+    "sweparaphrase_dev_spearman": 0.86693, 
+    "sweparaphrase_dev_n_pairs": 1499, 
+    "geom_unrelated_cos_mean": 0.0797, 
+    "geom_unrelated_cos_std": 0.09622, 
+    "geom_contrastive_cos_mean": 0.83261, 
+    "swefaq_dev_top1_acc": 0.67273, 
+    "swefaq_dev_top5_acc": 0.97273, 
+    "swefaq_dev_mrr_at_10": 0.78095, 
+    "swefaq_dev_n_queries": 110, 
+    "swefaq_dev_n_candidates": 110
+}

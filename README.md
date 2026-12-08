@@ -1,10 +1,17 @@
 # abacus-swebert
 A sentence embedder for swedish language
 
-After training, the model, batch loss plot, and evaluation report are saved in
-`artifacts/` with the version from `pyproject.toml` in their names. Standalone
-baseline evaluation writes a separate `evaluation-baseline-<version>.txt` report.
-Re-running the same version overwrites the corresponding artifacts.
+After training, the model and batch loss plot are saved in `artifacts/` with the
+version from `pyproject.toml` in their names. Re-running the same version
+overwrites the corresponding artifacts.
+
+Training also runs the evaluation suite and appends its metrics to
+`eval/results/eval_summary.jsonl`. Run `make eval_latest` to evaluate the
+highest-versioned saved model again, or use `uv run -m eval.eval_suite --model
+<path-or-model-id> --label <name>` to evaluate another model. The suite defaults
+to the development split; add `--split test` to use the test split.
+Run `make eval_baseline` to evaluate the untrained student and KBLab teacher
+using the same suite.
 
 The current training data comes from a dataset we also plan to use for
 benchmarking, so these results are only intended to assess the training method,
@@ -23,3 +30,8 @@ the KBLab sentence transformer.
 
 Introduced five training epochs, shuffling the sentences before each epoch. The
 loss plot tracks batch losses across all epochs and marks the epoch boundaries.
+
+Added an evaluation suite that records SweParaphrase, embedding geometry, and
+SweFAQ metrics in a JSONL results file. The previous text reports in `artifacts/`
+are deprecated and retained for historical reference; new runs no longer create
+them.

@@ -15,6 +15,7 @@ dependencies = [
     { name = "datasets" },
     { name = "hf" },
     { name = "matplotlib" },
+    { name = "packaging" },
     { name = "sentence-transformers" },
     { name = "torch" },
 ]
@@ -24,6 +25,7 @@ requires-dist = [
     { name = "datasets", specifier = ">=4.5.0" },
     { name = "hf", specifier = ">=1.1.0" },
     { name = "matplotlib", specifier = ">=3.10" },
+    { name = "packaging", specifier = ">=23" },
     { name = "sentence-transformers", specifier = ">=5.1.2" },
     { name = "torch", specifier = ">=2.8.0" },
 ]
