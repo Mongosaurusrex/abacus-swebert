@@ -1,7 +1,10 @@
+from pathlib import Path
+
 import torch
 from sentence_transformers import SentenceTransformer, models
 
 from eval.eval_suite import evaluate_suite
+from eval.tasks.geometry import SAMPLE_ENGLISH_SENTENCES, plot_embedding_geometry
 
 
 def main():
@@ -28,6 +31,16 @@ def main():
         klab_sbert,
         model_name="KBLab/sentence-bert-swedish-cased",
         label="baseline-klab",
+    )
+
+    del raw_student, klab_sbert
+    teacher_name = "sentence-transformers/all-mpnet-base-v2"
+    teacher = SentenceTransformer(teacher_name, device=device)
+    plot_embedding_geometry(
+        teacher,
+        SAMPLE_ENGLISH_SENTENCES,
+        teacher_name,
+        Path("artifacts/embedding-geometry-baseline-mpnet-english.png"),
     )
 
 

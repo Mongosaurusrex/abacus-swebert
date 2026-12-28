@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -7,6 +8,11 @@ from packaging.version import InvalidVersion, Version
 from sentence_transformers import SentenceTransformer
 
 from eval.tasks import evaluate_geometry, evaluate_swefaq, evaluate_sweparaphrase
+from eval.tasks.geometry import (
+    CONTRASTIVE_PAIRS,
+    SAMPLE_SWEDISH_SENTENCES,
+    plot_embedding_geometry,
+)
 
 
 def evaluate_suite(
@@ -17,17 +23,55 @@ def evaluate_suite(
     split: str = "dev",
     batch_size: int = 64,
     out: Path = Path("eval/results/eval_summary.jsonl"),
+    artifact_dir: Path = Path("artifacts"),
 ) -> None:
-    metrics: dict[str, float | int | str] = {
+    sweparaphrase_inputs: dict[str, object] = {}
+    swefaq_inputs: dict[str, object] = {}
+    metrics: dict[str, object] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "label": label,
         "model": model_name,
         "split": split,
+        "inputs": {
+            "encoding": {
+                "batch_size": batch_size,
+                "normalize_embeddings": True,
+                "max_seq_length": getattr(model, "max_seq_length", None),
+            },
+            "sweparaphrase": sweparaphrase_inputs,
+            "swefaq": swefaq_inputs,
+            "geometry": {
+                "sample_sentences": SAMPLE_SWEDISH_SENTENCES,
+                "contrastive_pairs": CONTRASTIVE_PAIRS,
+                "plot_projection": "PCA",
+                "plot_dimensions": 2,
+            },
+        },
     }
 
-    metrics.update(evaluate_sweparaphrase(model, split=split, batch_size=batch_size))
+    metrics.update(
+        evaluate_sweparaphrase(
+            model,
+            split=split,
+            batch_size=batch_size,
+            input_metadata=sweparaphrase_inputs,
+        )
+    )
     metrics.update(evaluate_geometry(model, batch_size=batch_size))
-    metrics.update(evaluate_swefaq(model, split=split, batch_size=batch_size))
+    metrics.update(
+        evaluate_swefaq(
+            model, split=split, batch_size=batch_size, input_metadata=swefaq_inputs
+        )
+    )
+
+    safe_label = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip(".-") or "model"
+    plot_embedding_geometry(
+        model,
+        SAMPLE_SWEDISH_SENTENCES,
+        model_name,
+        artifact_dir / f"embedding-geometry-{safe_label}-{split}.png",
+        batch_size=batch_size,
+    )
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a", encoding="utf-8") as f:

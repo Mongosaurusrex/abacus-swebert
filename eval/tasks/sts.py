@@ -13,13 +13,13 @@ DATASET_CANDIDATES: tuple[tuple[str, str | None], ...] = (
 )
 
 
-def _load_sweparaphrase_split(split: str) -> Dataset:
+def _load_sweparaphrase_split(split: str) -> tuple[Dataset, str, str | None]:
     last_err: Exception | None = None
     for repo_id, config_name in DATASET_CANDIDATES:
         try:
             ds = load_dataset(repo_id, config_name, split=split)
             if isinstance(ds, Dataset):
-                return ds
+                return ds, repo_id, config_name
         except Exception as exc:  # pragma: no cover - fallback across dataset mirrors
             last_err = exc
     raise RuntimeError(f"Could not load SweParaphrase split '{split}'") from last_err
@@ -38,8 +38,9 @@ def evaluate_sweparaphrase(
     model: SentenceTransformer,
     split: str = "dev",
     batch_size: int = 64,
+    input_metadata: dict[str, object] | None = None,
 ) -> dict[str, float]:
-    ds = _load_sweparaphrase_split(split)
+    ds, repo_id, config_name = _load_sweparaphrase_split(split)
     cols = ds.column_names
 
     col_a = _pick_column(
@@ -51,6 +52,13 @@ def evaluate_sweparaphrase(
     col_score = _pick_column(
         cols, ("score", "label", "similarity", "gold"), "similarity score"
     )
+    if input_metadata is not None:
+        input_metadata.update(
+            dataset=repo_id,
+            config=config_name,
+            split=split,
+            columns={"sentence_a": col_a, "sentence_b": col_b, "score": col_score},
+        )
 
     sents_a: list[str] = [str(x) for x in ds[col_a]]
     sents_b: list[str] = [str(x) for x in ds[col_b]]
