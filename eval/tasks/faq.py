@@ -12,13 +12,13 @@ DATASET_CANDIDATES: tuple[tuple[str, str | None], ...] = (
 )
 
 
-def _load_swefaq_split(split: str) -> Dataset:
+def _load_swefaq_split(split: str) -> tuple[Dataset, str, str | None]:
     last_err: Exception | None = None
     for repo_id, config_name in DATASET_CANDIDATES:
         try:
             ds = load_dataset(repo_id, config_name, split=split)
             if isinstance(ds, Dataset):
-                return ds
+                return ds, repo_id, config_name
         except Exception as exc:  # pragma: no cover - fallback across dataset mirrors
             last_err = exc
     raise RuntimeError(f"Could not load SweFAQ split '{split}'") from last_err
@@ -39,11 +39,24 @@ def evaluate_swefaq(
     batch_size: int = 64,
     max_candidates: int = 500,
     seed: int = 42,
+    input_metadata: dict[str, object] | None = None,
 ) -> dict[str, float | int]:
-    ds = _load_swefaq_split(split)
+    ds, repo_id, config_name = _load_swefaq_split(split)
     cols = ds.column_names
 
+    if input_metadata is not None:
+        input_metadata.update(dataset=repo_id, config=config_name, split=split)
+
     if {"question", "candidate_answers", "label"}.issubset(cols):
+        if input_metadata is not None:
+            input_metadata.update(
+                format="per_question_candidates",
+                columns={
+                    "question": "question",
+                    "answers": "candidate_answers",
+                    "label": "label",
+                },
+            )
         questions = [str(question).strip() for question in ds["question"]]
         candidates = [
             [str(answer).strip() for answer in answers]
@@ -100,6 +113,13 @@ def evaluate_swefaq(
 
     col_q = _pick_column(cols, ("question", "query", "prompt", "sent1"), "question")
     col_a = _pick_column(cols, ("answer", "passage", "response", "sent2"), "answer")
+    if input_metadata is not None:
+        input_metadata.update(
+            format="shared_answer_pool",
+            columns={"question": col_q, "answer": col_a},
+            max_candidates=max_candidates,
+            seed=seed,
+        )
 
     questions: list[str] = [str(q).strip() for q in ds[col_q]]
     answers: list[str] = [str(a).strip() for a in ds[col_a]]
@@ -110,6 +130,8 @@ def evaluate_swefaq(
 
     # Deduplicate answers to form a clean candidate pool, while keeping gold answer index per query
     unique_answers = list(dict.fromkeys(answers))
+    if input_metadata is not None:
+        input_metadata["sampling_applied"] = len(unique_answers) > max_candidates
     if len(unique_answers) > max_candidates:
         rng = np.random.default_rng(seed)
         chosen_indices = set(

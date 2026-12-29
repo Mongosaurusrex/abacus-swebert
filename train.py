@@ -1,119 +1,211 @@
-import tomllib
-from pathlib import Path
+import argparse
+import json
+import math
+import subprocess
+import time
+from collections.abc import Callable
 
-import matplotlib.pyplot as plt
 import torch
-from datasets import load_dataset
 from sentence_transformers import SentenceTransformer, models
+from torch.utils.data import DataLoader, Subset
 
-from eval.eval_suite import evaluate_suite
+from data_loaders.distill_loader import build_precomputed_dataloaders
+from stage2 import ROOT, STUDENT, WORK_DIR
 
-device = (
-    torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
-)
 
-word_emb = models.Transformer("KB/bert-base-swedish-cased", max_seq_length=384)
-pooling = models.Pooling(word_emb.get_word_embedding_dimension(), pooling_mode="mean")
-raw_student = SentenceTransformer(modules=[word_emb, pooling], device=device)
+def log_progress(label: str, step: int, total: int, loss: float | None = None) -> None:
+    if step == 1 or step % 50 == 0 or step == total:
+        loss_text = f" | Loss: {loss:.6f}" if loss is not None else ""
+        print(f"{label} | Batch {step}/{total}{loss_text}", flush=True)
 
-teacher_model = SentenceTransformer(
-    "sentence-transformers/all-mpnet-base-v2", device=device
-)
 
-teacher_model.eval()
+def cosine_loss(output: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    return 1 - torch.nn.functional.cosine_similarity(output, target).mean()
 
-dataset = load_dataset("sprakbanken-se/superlim-2", "sweparaphrase", split="train")
-sentences = list(
-    dict.fromkeys(
-        [item["sentence_1"] for item in dataset]
-        + [item["sentence_2"] for item in dataset]
+
+def memory_report() -> str:
+    swap = subprocess.check_output(["sysctl", "-n", "vm.swapusage"], text=True)
+    mps = torch.mps.driver_allocated_memory() / 1e9
+    return f"MPS {mps:.2f} GB | swap {' '.join(swap.split()[:6])}"
+
+
+def monitor(label: str, step: int, total: int, loss: float) -> None:
+    if not math.isfinite(loss):
+        raise RuntimeError(f"Non-finite loss at {label} batch {step}")
+    log_progress(label, step, total, loss)
+    if step == 1 or step % 500 == 0 or step == total:
+        print(f"MEMORY {label} batch {step} | {memory_report()}", flush=True)
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def run_epoch(
+    student: SentenceTransformer,
+    loader: DataLoader,
+    device: torch.device,
+    criterion: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    optimizer: torch.optim.Optimizer | None = None,
+    progress_fn: Callable[[int, int, float], None] | None = None,
+) -> tuple[float, list[float]]:
+    training = optimizer is not None
+    student.train(training)
+    total_loss = 0.0
+    total_examples = 0
+    losses = []
+    with torch.set_grad_enabled(training):
+        for step, (features, targets) in enumerate(loader, start=1):
+            features = {
+                key: value.to(device) if isinstance(value, torch.Tensor) else value
+                for key, value in features.items()
+            }
+            targets = targets.to(device)
+            if optimizer is not None:
+                optimizer.zero_grad()
+            output = student.forward(features)
+            loss = criterion(output["sentence_embedding"], targets)
+            if optimizer is not None:
+                loss.backward()
+                optimizer.step()
+            loss_value = loss.item()
+            losses.append(loss_value)
+            total_loss += loss_value * len(targets)
+            total_examples += len(targets)
+            if progress_fn is not None:
+                progress_fn(step, len(loader), loss_value)
+    return total_loss / total_examples, losses
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train a Swedish sentence encoder.")
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--epochs", type=int, default=5)
+    parser.add_argument("--max-seq-length", type=int, default=256)
+    parser.add_argument("--lr", type=float, default=3e-5)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--save-every", type=int, default=2000)
+    args = parser.parse_args()
+    if args.epochs < 1:
+        parser.error("--epochs must be positive")
+    if not (WORK_DIR / "manifest.json").is_file():
+        parser.error("Preflight has not passed. Run python -m stage2.prepare first.")
+
+    torch.manual_seed(args.seed)
+    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    word_emb = models.Transformer(STUDENT, max_seq_length=args.max_seq_length)
+    pooling = models.Pooling(768, pooling_mode="mean")
+    student = SentenceTransformer(
+        modules=[word_emb, pooling, models.Normalize()], device=device
     )
-)
-print(f"Number of unique sentences: {len(sentences)}")
+    train_loader, val_loader = build_precomputed_dataloaders(
+        WORK_DIR, student.preprocess, args.batch_size, args.seed
+    )
+    print(
+        f"Device {device} | train {len(train_loader.dataset)} | "
+        f"val {len(val_loader.dataset)} | {vars(args)}",
+        flush=True,
+    )
 
-batch_size = 32
-total_batches_per_epoch = (len(sentences) + batch_size - 1) // batch_size
+    optimizer = torch.optim.AdamW(student.parameters(), lr=args.lr)
+    resume_path = WORK_DIR / "resume.pt"
+    history_path = WORK_DIR / "history.json"
+    history = []
+    state = {"epoch": 1, "step": 0, "loss_sum": 0.0, "seconds": 0.0}
+    if resume_path.exists():
+        saved = torch.load(resume_path, map_location="cpu", weights_only=True)
+        if saved["config"] != vars(args):
+            parser.error(f"Resume with the original settings: {saved['config']}")
+        student.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        state = saved["state"]
+        if history_path.exists():
+            history = json.loads(history_path.read_text())["epochs"]
+        print(f"RESUMING at epoch {state['epoch']} batch {state['step']}", flush=True)
 
-teacher_batches = []
-for step, start in enumerate(range(0, len(sentences), batch_size), start=1):
-    batch_sentences = sentences[start : start + batch_size]
-    batch_features = {
-        k: v.to(device) if isinstance(v, torch.Tensor) else v
-        for k, v in teacher_model.preprocess(batch_sentences).items()
-    }
-    with torch.no_grad():
-        teacher_out = teacher_model.forward(batch_features)
-    teacher_batches.append(teacher_out["sentence_embedding"])
-    if step % 50 == 0 or step == total_batches_per_epoch:
-        print(
-            f"Processed batch for teacher embeddings {step} / {total_batches_per_epoch}"
+    def save_resume() -> None:
+        temporary = resume_path.with_suffix(".tmp")
+        torch.save(
+            {
+                "model": student.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "state": state,
+                "config": vars(args),
+            },
+            temporary,
         )
+        temporary.replace(resume_path)
 
-teacher_embeddings = torch.cat(teacher_batches, dim=0)
+    total_batches = len(train_loader)
+    for epoch in range(state["epoch"], args.epochs + 1):
+        done = state["step"]
+        # Seeded per epoch so a resumed run continues with the same batch order.
+        order = torch.randperm(
+            len(train_loader.dataset),
+            generator=torch.Generator().manual_seed(args.seed + epoch),
+        ).tolist()
+        remaining = DataLoader(
+            Subset(train_loader.dataset, order[done * args.batch_size :]),
+            batch_size=args.batch_size,
+            collate_fn=train_loader.collate_fn,
+        )
+        started = time.monotonic() - state["seconds"]
 
-num_epochs = 5
-raw_student.train()
-criterion = torch.nn.MSELoss()
-optimizer = torch.optim.AdamW(raw_student.parameters(), lr=3e-5)
-losses = []
-print("=" * 50)
-print(
-    f"Starting training for {num_epochs} epochs with {total_batches_per_epoch} batches per epoch."
-)
-
-for epoch in range(num_epochs):
-    perm = torch.randperm(len(sentences))
-    for step, start in enumerate(range(0, len(sentences), batch_size), start=1):
-        batch_idx = perm[start : start + batch_size].tolist()
-        batch_sentences = [sentences[idx] for idx in batch_idx]
-        batch_features = {
-            k: v.to(device) if isinstance(v, torch.Tensor) else v
-            for k, v in raw_student.preprocess(batch_sentences).items()
-        }
-        batch_targets = teacher_embeddings[perm[start : start + batch_size]].to(device)
-
-        optimizer.zero_grad()
-        student_out = raw_student.forward(batch_features)
-        loss = criterion(student_out["sentence_embedding"], batch_targets)
-        loss_value = loss.item()
-        losses.append(loss_value)
-
-        loss.backward()
-        optimizer.step()
-
-        if step % 50 == 0 or step == total_batches_per_epoch:
-            print(
-                f"Epoch {epoch + 1}/{num_epochs} | "
-                f"Batch {step}/{total_batches_per_epoch} | "
-                f"Loss: {loss_value:.6f}"
+        def on_step(
+            step: int,
+            total: int,
+            loss: float,
+            done: int = done,
+            epoch: int = epoch,
+            order: list[int] = order,
+            started: float = started,
+        ) -> None:
+            position = done + step
+            monitor(f"Epoch {epoch} | Train", position, total_batches, loss)
+            size = min(
+                args.batch_size,
+                len(order) - (position - 1) * args.batch_size,
             )
+            state.update(
+                step=position,
+                loss_sum=state["loss_sum"] + loss * size,
+                seconds=time.monotonic() - started,
+            )
+            if position % args.save_every == 0 or position == total_batches:
+                save_resume()
 
-print("Training completed.")
+        if done < total_batches:
+            run_epoch(
+                student, remaining, device, cosine_loss, optimizer, progress_fn=on_step
+            )
+        train_loss = state["loss_sum"] / len(order)
+        val_loss, _ = run_epoch(student, val_loader, device, cosine_loss)
+        record = {
+            "epoch": epoch,
+            "train_cos_loss": train_loss,
+            "val_cos_loss": val_loss,
+            "seconds": round(time.monotonic() - started),
+            "memory": memory_report(),
+        }
+        metadata = {
+            **record,
+            "config": vars(args),
+            "git_commit": git("rev-parse", "HEAD"),
+            "git_uncommitted": git("status", "--short").splitlines(),
+        }
+        checkpoint = WORK_DIR / "checkpoints" / f"epoch-{epoch}"
+        student.save(str(checkpoint))
+        (checkpoint / "training_metadata.json").write_text(
+            json.dumps(metadata, indent=2)
+        )
+        history.append(record)
+        (WORK_DIR / "history.json").write_text(
+            json.dumps({"config": vars(args), "epochs": history}, indent=2)
+        )
+        print(f"SAVED {json.dumps(record)}", flush=True)
+        state.update(epoch=epoch + 1, step=0, loss_sum=0.0, seconds=0.0)
+        save_resume()
 
-raw_student.eval()
-project_dir = Path(__file__).resolve().parent
-with (project_dir / "pyproject.toml").open("rb") as project_file:
-    version = tomllib.load(project_file)["project"]["version"]
 
-artifact_dir = project_dir / "artifacts"
-artifact_dir.mkdir(exist_ok=True)
-model_path = artifact_dir / f"abacus-swebert-{version}"
-raw_student.save(str(model_path))
-
-plot_path = artifact_dir / f"training-loss-{version}.png"
-figure, axes = plt.subplots()
-axes.plot(range(1, len(losses) + 1), losses)
-for epoch_idx in range(1, num_epochs):
-    axes.axvline(
-        epoch_idx * total_batches_per_epoch, color="gray", linestyle="--", linewidth=0.8
-    )
-axes.set_xlabel("Training step")
-axes.set_ylabel("MSE loss")
-axes.set_title(f"Training loss ({num_epochs} epochs)")
-figure.tight_layout()
-figure.savefig(plot_path)
-plt.close(figure)
-print(f"Saved model to {model_path}")
-print(f"Saved loss plot to {plot_path}")
-
-evaluate_suite(raw_student, model_name=str(model_path), label=version)
+if __name__ == "__main__":
+    main()
