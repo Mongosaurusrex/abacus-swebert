@@ -22,7 +22,7 @@ def evaluate_suite(
     label: str,
     split: str = "dev",
     batch_size: int = 64,
-    out: Path = Path("eval/results/eval_summary.jsonl"),
+    out: Path = Path("artifacts/eval_summary.jsonl"),
     artifact_dir: Path = Path("artifacts"),
 ) -> None:
     sweparaphrase_inputs: dict[str, object] = {}
@@ -113,7 +113,7 @@ def main() -> None:
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument(
-        "--out", type=Path, default=Path("eval/results/eval_summary.jsonl")
+        "--out", type=Path, default=Path("artifacts/eval_summary.jsonl")
     )
     args = parser.parse_args()
 

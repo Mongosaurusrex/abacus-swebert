@@ -1,0 +1,266 @@
+{
+  "version": "0.9.0",
+  "selected_epoch": 4,
+  "dev_gate": {
+    "sweparaphrase_dev_spearman": 0.74,
+    "swefaq_dev_top1_acc": 0.555,
+    "geom_unrelated_cos_mean": 0.39
+  },
+  "training": {
+    "config": {
+      "batch_size": 16,
+      "epochs": 5,
+      "max_seq_length": 256,
+      "lr": 3e-05,
+      "seed": 42
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_cos_loss": 0.4214306576103524,
+        "val_cos_loss": 0.3555369910240173,
+        "seconds": 1432,
+        "memory": "MPS 9.12 GB | swap total = 3072.00M used = 1709.50M"
+      },
+      {
+        "epoch": 2,
+        "train_cos_loss": 0.33145709159212455,
+        "val_cos_loss": 0.32611406393051146,
+        "seconds": 1393,
+        "memory": "MPS 9.12 GB | swap total = 3072.00M used = 1690.88M"
+      },
+      {
+        "epoch": 3,
+        "train_cos_loss": 0.2956574661122128,
+        "val_cos_loss": 0.3134295327186584,
+        "seconds": 1397,
+        "memory": "MPS 9.12 GB | swap total = 3072.00M used = 1863.88M"
+      },
+      {
+        "epoch": 4,
+        "train_cos_loss": 0.27069062824656087,
+        "val_cos_loss": 0.305314891910553,
+        "seconds": 1398,
+        "memory": "MPS 9.12 GB | swap total = 3072.00M used = 1818.25M"
+      },
+      {
+        "epoch": 5,
+        "train_cos_loss": 0.2510834515623139,
+        "val_cos_loss": 0.30138518266677855,
+        "seconds": 1392,
+        "memory": "MPS 9.12 GB | swap total = 3072.00M used = 1940.12M"
+      }
+    ]
+  },
+  "data": {
+    "raw": {
+      "europarl": 50000,
+      "opus100": 50000
+    },
+    "empty": 0,
+    "duplicate": 1931,
+    "eval_overlap": 4,
+    "rows": 98065,
+    "train_rows": 93065,
+    "val_rows": 5000,
+    "shape": [
+      98065,
+      768
+    ],
+    "dtype": "float32",
+    "norm_min": 0.9999998807907104,
+    "norm_max": 1.0000001192092896,
+    "reencode_cos": [
+      1.0,
+      1.0,
+      1.0,
+      1.000000238418579,
+      1.0000001192092896
+    ],
+    "unrelated_cos_mean": 0.09981805831193924,
+    "disk_mb": {
+      "train.parquet": 13.2,
+      "val.parquet": 0.7,
+      "teacher_embs.npy": 301.3
+    },
+    "sha256": {
+      "train": "92ac617d89c4c94000cbfbaf336d27b82eb2399adf30526f72ace87d5e1c451b",
+      "val": "4e8a8c9b29aa469855f6affe93038b568ced6c820adc6d1b77ec42247d37cbf1",
+      "teacher_embs": "6c6d0079c26d5ec793a982b99f1513170951e2edd072a6cadfe224903e364c17"
+    }
+  },
+  "git_commit": "870e9ca5b3e19266b825a0e2a734a1ca6859e581",
+  "git_uncommitted": [
+    "M README.md",
+    " M data_loaders/distill_loader.py",
+    " M data_loaders/superlim_eval.py",
+    " M eval/eval_suite.py",
+    " D eval/results/eval_summary.json",
+    " D eval/results/eval_summary.jsonl",
+    " M pyproject.toml",
+    " M train.py",
+    " M uv.lock",
+    "?? artifacts/eval_summary-0.5.0-baselines-and-failed.json",
+    "?? artifacts/eval_summary-0.5.0.jsonl",
+    "?? eval/results/release-0.9.0/",
+    "?? stage2/"
+  ],
+  "dev_metrics": {
+    "timestamp": "2026-12-29T00:02:22.832569+00:00",
+    "label": "0.9.0-epoch-4",
+    "model": "/Users/mongosaurus/Documents/personal_projects/abacus-swebert/data/stage2/1.0.0/checkpoints/epoch-4",
+    "split": "dev",
+    "inputs": {
+      "encoding": {
+        "batch_size": 64,
+        "normalize_embeddings": true,
+        "max_seq_length": 256
+      },
+      "sweparaphrase": {
+        "dataset": "sprakbanken-se/superlim-2",
+        "config": "sweparaphrase",
+        "split": "dev",
+        "columns": {
+          "sentence_a": "sentence_1",
+          "sentence_b": "sentence_2",
+          "score": "label"
+        }
+      },
+      "swefaq": {
+        "dataset": "sprakbanken-se/superlim-2",
+        "config": "swefaq",
+        "split": "dev",
+        "format": "per_question_candidates",
+        "columns": {
+          "question": "question",
+          "answers": "candidate_answers",
+          "label": "label"
+        }
+      },
+      "geometry": {
+        "sample_sentences": [
+          "Kommunen beslutade att bygga en ny cykelv\u00e4g l\u00e4ngs \u00e5n.",
+          "Forskare vid universitetet har publicerat en ny studie om s\u00f6mn.",
+          "T\u00e5get mot centralstationen \u00e4r f\u00f6rsenat med tio minuter.",
+          "Vi lagade middag med linser, vitl\u00f6k och rostad blomk\u00e5l.",
+          "Biblioteket har \u00f6ppet till klockan \u00e5tta p\u00e5 vardagar.",
+          "Priset p\u00e5 el har varierat kraftigt under vintern.",
+          "Hunden springer glatt i parken efter bollen.",
+          "Rapporten visar att fler v\u00e4ljer kollektivtrafik till jobbet.",
+          "Barnen l\u00e4ste en bok innan det var dags att sova.",
+          "F\u00f6retaget lanserade en ny version av sin app i morse."
+        ],
+        "contrastive_pairs": [
+          [
+            "Han vill k\u00f6pa bilen idag.",
+            "Han vill inte k\u00f6pa bilen idag."
+          ],
+          [
+            "M\u00f6tet b\u00f6rjar klockan nio p\u00e5 morgonen.",
+            "M\u00f6tet b\u00f6rjar klockan nio p\u00e5 kv\u00e4llen."
+          ],
+          [
+            "Alla elever klarade provet utan problem.",
+            "Inga elever klarade provet utan problem."
+          ],
+          [
+            "Katten sitter p\u00e5 bordet i k\u00f6ket.",
+            "Katten sitter under bordet i k\u00f6ket."
+          ]
+        ],
+        "plot_projection": "PCA",
+        "plot_dimensions": 2
+      }
+    },
+    "sweparaphrase_dev_pearson": 0.7566,
+    "sweparaphrase_dev_spearman": 0.77139,
+    "sweparaphrase_dev_n_pairs": 1499,
+    "geom_unrelated_cos_mean": 0.12634,
+    "geom_unrelated_cos_std": 0.10937,
+    "geom_contrastive_cos_mean": 0.89159,
+    "swefaq_dev_top1_acc": 0.57273,
+    "swefaq_dev_top5_acc": 0.9,
+    "swefaq_dev_mrr_at_10": 0.70865,
+    "swefaq_dev_n_queries": 110,
+    "swefaq_dev_n_candidates": 110
+  },
+  "test_metrics": {
+    "timestamp": "2026-12-29T00:02:38.163961+00:00",
+    "label": "0.9.0",
+    "model": "/Users/mongosaurus/Documents/personal_projects/abacus-swebert/artifacts/abacus-swebert-0.9.0",
+    "split": "test",
+    "inputs": {
+      "encoding": {
+        "batch_size": 64,
+        "normalize_embeddings": true,
+        "max_seq_length": 256
+      },
+      "sweparaphrase": {
+        "dataset": "sprakbanken-se/superlim-2",
+        "config": "sweparaphrase",
+        "split": "test",
+        "columns": {
+          "sentence_a": "sentence_1",
+          "sentence_b": "sentence_2",
+          "score": "label"
+        }
+      },
+      "swefaq": {
+        "dataset": "sprakbanken-se/superlim-2",
+        "config": "swefaq",
+        "split": "test",
+        "format": "per_question_candidates",
+        "columns": {
+          "question": "question",
+          "answers": "candidate_answers",
+          "label": "label"
+        }
+      },
+      "geometry": {
+        "sample_sentences": [
+          "Kommunen beslutade att bygga en ny cykelv\u00e4g l\u00e4ngs \u00e5n.",
+          "Forskare vid universitetet har publicerat en ny studie om s\u00f6mn.",
+          "T\u00e5get mot centralstationen \u00e4r f\u00f6rsenat med tio minuter.",
+          "Vi lagade middag med linser, vitl\u00f6k och rostad blomk\u00e5l.",
+          "Biblioteket har \u00f6ppet till klockan \u00e5tta p\u00e5 vardagar.",
+          "Priset p\u00e5 el har varierat kraftigt under vintern.",
+          "Hunden springer glatt i parken efter bollen.",
+          "Rapporten visar att fler v\u00e4ljer kollektivtrafik till jobbet.",
+          "Barnen l\u00e4ste en bok innan det var dags att sova.",
+          "F\u00f6retaget lanserade en ny version av sin app i morse."
+        ],
+        "contrastive_pairs": [
+          [
+            "Han vill k\u00f6pa bilen idag.",
+            "Han vill inte k\u00f6pa bilen idag."
+          ],
+          [
+            "M\u00f6tet b\u00f6rjar klockan nio p\u00e5 morgonen.",
+            "M\u00f6tet b\u00f6rjar klockan nio p\u00e5 kv\u00e4llen."
+          ],
+          [
+            "Alla elever klarade provet utan problem.",
+            "Inga elever klarade provet utan problem."
+          ],
+          [
+            "Katten sitter p\u00e5 bordet i k\u00f6ket.",
+            "Katten sitter under bordet i k\u00f6ket."
+          ]
+        ],
+        "plot_projection": "PCA",
+        "plot_dimensions": 2
+      }
+    },
+    "sweparaphrase_test_pearson": 0.70972,
+    "sweparaphrase_test_spearman": 0.70998,
+    "sweparaphrase_test_n_pairs": 1378,
+    "geom_unrelated_cos_mean": 0.12634,
+    "geom_unrelated_cos_std": 0.10937,
+    "geom_contrastive_cos_mean": 0.89159,
+    "swefaq_test_top1_acc": 0.54128,
+    "swefaq_test_top5_acc": 0.87156,
+    "swefaq_test_mrr_at_10": 0.68164,
+    "swefaq_test_n_queries": 109,
+    "swefaq_test_n_candidates": 109
+  }
+}

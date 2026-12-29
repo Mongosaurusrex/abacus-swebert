@@ -28,6 +28,36 @@ class ParallelDistillDataset(Dataset[tuple[str, np.ndarray]]):
         )
 
 
+def build_precomputed_dataloaders(
+    data_dir: Path,
+    tokenize_fn: Callable[[list[str]], dict[str, Any]],
+    batch_size: int,
+    seed: int = 42,
+) -> tuple[DataLoader, DataLoader]:
+    targets = np.load(data_dir / "teacher_embs.npy", mmap_mode="r")
+
+    def collate_fn(batch):
+        texts, row_ids = zip(*batch)
+        return tokenize_fn(list(texts)), torch.from_numpy(targets[list(row_ids)])
+
+    loaders = []
+    for name in ("train", "val"):
+        table = pq.read_table(data_dir / f"{name}.parquet", columns=["row_id", "sv"])
+        rows = list(zip(table["sv"].to_pylist(), table["row_id"].to_pylist()))
+        loaders.append(
+            DataLoader(
+                rows,
+                batch_size=batch_size,
+                shuffle=name == "train",
+                generator=torch.Generator().manual_seed(seed),
+                collate_fn=collate_fn,
+                num_workers=0,
+                pin_memory=False,
+            )
+        )
+    return loaders[0], loaders[1]
+
+
 def build_distill_dataloaders(
     data_paths: list[Path],
     encode_teacher_fn: Callable[[list[str]], np.ndarray],
