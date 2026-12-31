@@ -12,6 +12,9 @@ from torch.utils.data import DataLoader, Subset
 from data_loaders.distill_loader import build_precomputed_dataloaders
 from stage2 import ROOT, STUDENT, WORK_DIR
 
+# One epoch is added after this one if val loss still fell by more than MIN_GAIN.
+EXTEND_AFTER, MIN_GAIN = 3, 0.02
+
 
 def log_progress(label: str, step: int, total: int, loss: float | None = None) -> None:
     if step == 1 or step % 50 == 0 or step == total:
@@ -114,6 +117,8 @@ def main() -> None:
     state = {"epoch": 1, "step": 0, "loss_sum": 0.0, "seconds": 0.0}
     if resume_path.exists():
         saved = torch.load(resume_path, map_location="cpu", weights_only=True)
+        # Keeps an extended run extended when the original command is rerun.
+        args.epochs = max(args.epochs, saved["config"]["epochs"])
         if saved["config"] != vars(args):
             parser.error(f"Resume with the original settings: {saved['config']}")
         student.load_state_dict(saved["model"])
@@ -137,7 +142,8 @@ def main() -> None:
         temporary.replace(resume_path)
 
     total_batches = len(train_loader)
-    for epoch in range(state["epoch"], args.epochs + 1):
+    epoch = state["epoch"]
+    while epoch <= args.epochs:
         done = state["step"]
         # Seeded per epoch so a resumed run continues with the same batch order.
         order = torch.randperm(
@@ -187,6 +193,10 @@ def main() -> None:
             "seconds": round(time.monotonic() - started),
             "memory": memory_report(),
         }
+        if epoch == args.epochs == EXTEND_AFTER:
+            gain = 1 - val_loss / history[-1]["val_cos_loss"]
+            args.epochs += gain > MIN_GAIN
+            print(f"EXTEND CHECK gain {gain:.2%} -> {args.epochs} epochs", flush=True)
         metadata = {
             **record,
             "config": vars(args),
@@ -205,6 +215,7 @@ def main() -> None:
         print(f"SAVED {json.dumps(record)}", flush=True)
         state.update(epoch=epoch + 1, step=0, loss_sum=0.0, seconds=0.0)
         save_resume()
+        epoch += 1
 
 
 if __name__ == "__main__":
