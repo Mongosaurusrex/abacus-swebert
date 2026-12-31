@@ -53,13 +53,15 @@ SuperLIM 2 `dev`. Higher is better, except for unrelated cosine.
 | 0.2.0 | 0.213 | 0.165 | 0.118 | 0.418 | 0.267 | 0.637 |
 | 0.5.0 | 0.740 | 0.721 | 0.555 | 0.918 | 0.698 | 0.163 |
 | 0.9.0 | 0.771 | 0.757 | 0.573 | 0.900 | 0.709 | 0.126 |
+| 1.0.0 | 0.850 | 0.843 | 0.609 | 0.927 | 0.746 | 0.088 |
 | KBLab | 0.867 | 0.864 | 0.673 | 0.973 | 0.781 | 0.080 |
 
-SuperLIM 2 `test`, evaluated for 0.9.0 only:
+SuperLIM 2 `test`, evaluated once for each released model:
 
 | Model | SweParaphrase Spearman | SweParaphrase Pearson | SweFAQ top-1 | SweFAQ top-5 | SweFAQ MRR@10 |
 | --- | --- | --- | --- | --- | --- |
 | 0.9.0 | 0.710 | 0.710 | 0.541 | 0.872 | 0.682 |
+| 1.0.0 | 0.808 | 0.809 | 0.550 | 0.862 | 0.686 |
 
 ## Version log
 
@@ -122,3 +124,20 @@ The SweFAQ gain over 0.5.0 is only two of 110 questions.
 
 The `float32` ONNX export matches PyTorch. The `int8` quantized export failed
 the parity check (mean cosine delta 0.044, max 0.123) and should not be used.
+
+### 1.0.0
+
+Trained on the full 2,846,902 raw OPUS-100 and Europarl rows available locally, yielding 2,691,747 deduplicated pairs and 2,686,747 training rows plus 5,000 validation rows. Epoch 4 was selected on `dev` and used for the one-shot `test` evaluation. The student model now
+better captures the nuances of the Swedish language, as reflected in the
+improved benchmarks.
+
+SuperLIM 2 `dev` results:
+
+| Model | SweParaphrase Spearman | SweFAQ top-1 | Unrelated cosine |
+| --- | --- | --- | --- |
+| Untrained student | 0.563 | 0.455 | 0.783 |
+| 1.0.0 | 0.850 | 0.609 | 0.088 |
+| KBLab | 0.867 | 0.673 | 0.080 |
+
+The 1.0.0 model shows significant improvement in capturing semantic similarity
+in Swedish, with substantial gains over 0.9.0 and KBLab as the remaining strongest reference. Full SuperLIM 2 test and dev metrics are archived under `eval/results/release-1.0.0/`.

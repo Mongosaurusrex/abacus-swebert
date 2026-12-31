@@ -1,0 +1,16 @@
+{
+  "model.onnx": {
+    "sentences": 22,
+    "max_delta": 7.808874313841585e-08,
+    "mean_delta": -3.062742804321223e-08,
+    "size_mb": 497.5,
+    "passed": true
+  },
+  "model_quantized.onnx": {
+    "sentences": 22,
+    "max_delta": 0.26108359343711096,
+    "mean_delta": 0.1635896070549436,
+    "size_mb": 125.4,
+    "passed": false
+  }
+}

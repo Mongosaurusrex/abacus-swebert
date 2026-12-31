@@ -1,4 +1,7 @@
-.PHONY: setup format format-check lint smoke_test eval_baseline eval_latest train hf_login fetch_data fetch_opus100 fetch_europarl fetch_tedtalks fetch_superlim_eval
+.PHONY: setup format format-check lint smoke_test eval_baseline eval_latest train hf_login upload_model fetch_data fetch_opus100 fetch_europarl fetch_tedtalks fetch_superlim_eval
+
+HF_REPO ?= mongosaurusrex/abacus-swebert
+MODEL_DIR ?= artifacts/abacus-swebert-1.0.0
 
 setup:
 	uv sync
@@ -40,3 +43,7 @@ train:
 
 hf_login:
 	hf auth login
+
+upload_model:
+	test -d "$(MODEL_DIR)" || (echo "Model directory not found: $(MODEL_DIR)" && exit 1)
+	hf upload "$(HF_REPO)" "$(MODEL_DIR)" . --repo-type model --commit-message "Upload abacus-swebert 1.0.0"
