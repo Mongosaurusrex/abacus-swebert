@@ -1,4 +1,4 @@
-.PHONY: setup format format-check lint smoke_test eval_baseline eval_latest train hf_login upload_model fetch_data fetch_opus100 fetch_europarl fetch_tedtalks fetch_superlim_eval
+.PHONY: setup format format-check lint smoke_test eval_baseline eval_latest train hf_login upload_model examples example_similarity example_classification fetch_data fetch_opus100 fetch_europarl fetch_tedtalks fetch_superlim_eval
 
 HF_REPO ?= mongosaurusrex/abacus-swebert
 MODEL_DIR ?= artifacts/abacus-swebert-1.0.0
@@ -40,6 +40,14 @@ eval_latest:
 
 train:
 	uv run train.py $(ARGS)
+
+examples: example_similarity example_classification
+
+example_similarity:
+	uv run python examples/compare_similarity.py $(ARGS)
+
+example_classification:
+	uv run python examples/classify_by_similarity.py $(ARGS)
 
 hf_login:
 	hf auth login

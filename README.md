@@ -141,3 +141,14 @@ SuperLIM 2 `dev` results:
 
 The 1.0.0 model shows significant improvement in capturing semantic similarity
 in Swedish, with substantial gains over 0.9.0 and KBLab as the remaining strongest reference. Full SuperLIM 2 test and dev metrics are archived under `eval/results/release-1.0.0/`.
+
+## Examples
+
+Run the demos from the repository root after installing dependencies and obtaining the local model artifact:
+
+```bash
+uv run python examples/compare_similarity.py
+uv run python examples/classify_by_similarity.py
+```
+
+Both scripts download `mongosaurusrex/abacus-swebert` from Hugging Face on first use and cache it locally. The classification example compares a concise Swedish VPN support request against 20 Swedish category descriptions and prints the five closest categories by cosine similarity. Similarity scores are rankings, not probabilities; evaluate on labeled task data before relying on predictions.
