@@ -149,6 +149,7 @@ Run the demos from the repository root after installing dependencies and obtaini
 ```bash
 uv run python examples/compare_similarity.py
 uv run python examples/classify_by_similarity.py
+uv run python examples/hybrid_search.py
 ```
 
-Both scripts download `mongosaurusrex/abacus-swebert` from Hugging Face on first use and cache it locally. The classification example compares a concise Swedish VPN support request against 20 Swedish category descriptions and prints the five closest categories by cosine similarity. Similarity scores are rankings, not probabilities; evaluate on labeled task data before relying on predictions.
+The examples download `mongosaurusrex/abacus-swebert` from Hugging Face on first use and cache it locally. The classification example compares a concise Swedish VPN support request against 20 Swedish category descriptions and prints the five closest categories by cosine similarity. The hybrid search example combines BM25 lexical ranking with semantic cosine ranking using reciprocal-rank fusion. Run `make examples` to launch all three demos, or `make example_search` to run hybrid search alone. Similarity scores are rankings, not probabilities; evaluate on labeled task data before relying on predictions.
